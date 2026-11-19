@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Đơn hàng</title>
+  <link rel="stylesheet" href="/giaodien/giaodien.css?v=9">
+  <script src="/giaodien/giaodien.js?v=9" defer></script>
+</head>
+<body>
+  <header class="thanh-tab">
+    <div class="ten-he-thong">Quản lý cửa hàng</div>
+    <nav id="menu-chinh"></nav>
+    <div class="thong-tin-user" id="thong-tin-user"></div>
+  </header>
+
+  <main class="noi-dung">
+    <h1>Đơn hàng</h1>
+    <p id="thongbao"></p>
+
+    <section class="hop">
+      <div class="thanh-cong-cu">
+        <input id="o-tim" type="text" placeholder="Tìm kiếm">
+        <select id="bo-loc">
+          <option value="">Tất cả</option>
+          <option value="PENDING">Chờ giữ hàng</option>
+          <option value="CONFIRMED">Đã xác nhận</option>
+          <option value="SHIPPING">Đang giao hàng</option>
+          <option value="DELIVERED">Đã giao hàng</option>
+          <option value="REJECTED">Bị từ chối</option>
+          <option value="CANCEL_PENDING">Đang hủy</option>
+          <option value="CANCELLED">Đã hủy</option>
+        </select>
+        <button type="button" id="lam-moi">Tìm kiếm</button>
+        <button type="button" id="nut-them-don">Thêm</button>
+      </div>
+      <div class="cuon">
+        <table class="bang">
+          <thead>
+            <tr>
+              <th>Mã</th>
+              <th>Khách hàng</th>
+              <th>Nhân viên</th>
+              <th>Sản phẩm</th>
+              <th>Tổng tiền</th>
+              <th>Trạng thái</th>
+              <th>Ngày tạo</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody id="danh-sach-don"></tbody>
+        </table>
+      </div>
+      <div class="phan-trang">
+        <button type="button" id="trang-truoc" class="phu">&lt;&lt; Trước</button>
+        <span id="so-trang"></span>
+        <button type="button" id="trang-sau" class="phu">Sau &gt;&gt;</button>
+      </div>
+    </section>
+  </main>
+
+  <dialog id="dlg-them-don" class="hop-thoai hop-thoai-rong">
+    <form id="tao-don">
+      <h2>Thêm đơn hàng</h2>
+      <label>Tên khách hàng<br><input name="tenKhach" required maxlength="200"></label>
+      <div id="cac-dong"></div>
+      <p>
+        <button type="button" id="them-dong" class="phu">Thêm sản phẩm</button>
+      </p>
+      <p class="hang-nut-dlg">
+        <button type="submit">Thêm đơn</button>
+        <button type="button" class="phu" id="dong-them-don">Hủy</button>
+      </p>
+    </form>
+  </dialog>
+
+  <dialog id="dlg-sua-don" class="hop-thoai hop-thoai-rong">
+    <h2>Cập nhật đơn hàng</h2>
+    <p class="chu-phu">Mã: <b id="sua-ma"></b></p>
+    <p id="sua-chi-tiet" class="chu-phu"></p>
+    <p id="sua-nguoi-tao" class="chu-phu"></p>
+    <label>Tên khách hàng<br><input id="sua-ten" maxlength="200"></label>
+    <label>Trạng thái<br><select id="sua-trang-thai"></select></label>
+    <p class="hang-nut-dlg">
+      <button type="button" id="luu-sua">Cập nhật</button>
+      <button type="button" id="huy-don" class="phu">Hủy đơn</button>
+      <button type="button" id="xoa-don" class="nguy-hiem">Xóa</button>
+      <button type="button" id="huy-sua" class="phu">Đóng</button>
+    </p>
+  </dialog>
+</body>
+</html>

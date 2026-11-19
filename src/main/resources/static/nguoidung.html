@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Người dùng</title>
+  <link rel="stylesheet" href="/giaodien/giaodien.css?v=9">
+  <script src="/giaodien/giaodien.js?v=9" defer></script>
+</head>
+<body>
+  <header class="thanh-tab">
+    <div class="ten-he-thong">Quản lý cửa hàng</div>
+    <nav id="menu-chinh"></nav>
+    <div class="thong-tin-user" id="thong-tin-user"></div>
+  </header>
+
+  <main class="noi-dung">
+    <h1>Người dùng</h1>
+    <p id="thongbao"></p>
+
+    <section class="hop">
+      <h2>Thêm tài khoản</h2>
+      <form id="tao-user" class="form-luoi">
+        <label>Tên đăng nhập<br><input name="username" required></label>
+        <label>Họ tên<br><input name="fullName" required></label>
+        <label>Mật khẩu<br><input name="password" type="password" required></label>
+        <label>Vai trò<br>
+          <select name="role">
+            <option value="NHAN_VIEN">Nhân viên</option>
+            <option value="ADMIN">Admin</option>
+          </select>
+        </label>
+        <p class="hang-nut"><button type="submit">Thêm</button></p>
+      </form>
+    </section>
+
+    <section class="hop">
+      <h2>Danh sách tài khoản</h2>
+      <div class="cuon">
+        <table class="bang">
+          <thead>
+            <tr>
+              <th>Mã</th>
+              <th>Tên đăng nhập</th>
+              <th>Họ tên</th>
+              <th>Vai trò</th>
+              <th>Trạng thái</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody id="danh-sach-user"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section id="hop-sua-user" class="hop hop-sua" style="display:none">
+      <h2>Cập nhật tài khoản</h2>
+      <p>Mã: <b id="sua-user-ma"></b> | <span id="sua-user-ten-dn"></span></p>
+      <label>Họ tên<br><input id="sua-user-hoten"></label>
+      <label>Vai trò<br>
+        <select id="sua-user-role">
+          <option value="NHAN_VIEN">Nhân viên</option>
+          <option value="ADMIN">Admin</option>
+        </select>
+      </label>
+      <label>Mật khẩu mới<br><input id="sua-user-mk" type="password"></label>
+      <label>Trạng thái<br>
+        <select id="sua-user-active">
+          <option value="true">Đang dùng</option>
+          <option value="false">Khóa</option>
+        </select>
+      </label>
+      <p>
+        <button type="button" id="luu-sua-user">Cập nhật</button>
+        <button type="button" id="huy-sua-user" class="phu">Đóng</button>
+      </p>
+    </section>
+  </main>
+</body>
+</html>

@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Trang chủ</title>
+  <link rel="stylesheet" href="/giaodien/giaodien.css?v=9">
+  <script src="/giaodien/giaodien.js?v=9" defer></script>
+</head>
+<body>
+  <header class="thanh-tab">
+    <div class="ten-he-thong">Quản lý cửa hàng</div>
+    <nav id="menu-chinh"></nav>
+    <div class="thong-tin-user" id="thong-tin-user"></div>
+  </header>
+
+  <main class="noi-dung trang-chu">
+    <h1>Báo cáo</h1>
+    <p id="thongbao"></p>
+
+    <div class="thanh-cong-cu">
+      <select id="ky-bao-cao">
+        <option value="today">Hôm nay</option>
+        <option value="7d" selected>7 ngày</option>
+        <option value="month">Tháng này</option>
+        <option value="custom">Tùy chọn</option>
+      </select>
+      <span id="khoang-custom" class="khoang-custom" hidden>
+        <input id="tu-ngay" type="date">
+        <span>→</span>
+        <input id="den-ngay" type="date">
+      </span>
+      <label>Tồn ≤ <input id="nguong-ton" type="number" min="0" value="5" style="width:72px"></label>
+      <button type="button" id="lam-moi-bao-cao">Tải lại</button>
+    </div>
+
+    <div class="hang-thong-ke hang-thong-ke-4">
+      <div class="o-thong-ke">
+        <div class="so" id="so-don">-</div>
+        <div class="nhan">Tổng đơn</div>
+      </div>
+      <div class="o-thong-ke">
+        <div class="so" id="so-sp">-</div>
+        <div class="nhan">Sản phẩm</div>
+      </div>
+      <div class="o-thong-ke">
+        <div class="so" id="so-don-ky">-</div>
+        <div class="nhan">Đơn đã giao (kỳ)</div>
+      </div>
+      <div class="o-thong-ke">
+        <div class="so" id="doanh-thu-ky">-</div>
+        <div class="nhan">Doanh thu kỳ</div>
+      </div>
+    </div>
+
+    <section class="hop">
+      <h2>Doanh thu theo ngày</h2>
+      <p class="chu-phu">Tính theo tiền đã chốt trên đơn đã giao (không đổi khi sửa giá sản phẩm).</p>
+      <div class="cuon">
+        <table class="bang">
+          <thead>
+            <tr>
+              <th>Ngày</th>
+              <th>Số đơn</th>
+              <th>Doanh thu</th>
+            </tr>
+          </thead>
+          <tbody id="bang-doanh-thu"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="hop">
+      <h2>Đơn đã giao trong kỳ</h2>
+      <div class="cuon">
+        <table class="bang">
+          <thead>
+            <tr>
+              <th>Mã</th>
+              <th>Khách</th>
+              <th>Nhân viên</th>
+              <th>Hàng</th>
+              <th>Tiền đơn</th>
+              <th>Thời gian</th>
+            </tr>
+          </thead>
+          <tbody id="bang-don-doanh-thu"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="hop">
+      <h2>Đơn theo trạng thái</h2>
+      <div class="cuon">
+        <table class="bang">
+          <thead>
+            <tr>
+              <th>Trạng thái</th>
+              <th>Số đơn</th>
+            </tr>
+          </thead>
+          <tbody id="bang-trang-thai"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="hop">
+      <h2>Tồn thấp <span id="so-ton-thap"></span></h2>
+      <div class="cuon">
+        <table class="bang">
+          <thead>
+            <tr>
+              <th>Mã</th>
+              <th>SKU</th>
+              <th>Tên</th>
+              <th>Tồn</th>
+            </tr>
+          </thead>
+          <tbody id="bang-ton-thap"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <div class="luoi-chuc-nang">
+      <a class="o-chuc-nang" href="/donhang.html"><h2>Đơn hàng</h2></a>
+      <a class="o-chuc-nang" href="/sanpham.html"><h2>Sản phẩm / Tồn kho</h2></a>
+    </div>
+  </main>
+</body>
+</html>

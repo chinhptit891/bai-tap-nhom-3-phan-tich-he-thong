@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Đăng nhập</title>
+  <link rel="stylesheet" href="/giaodien/giaodien.css?v=9">
+</head>
+<body class="nen-dang-nhap">
+  <main class="hop-dang-nhap">
+    <h1>Đăng nhập</h1>
+    <p id="thongbao"></p>
+    <form id="form-dang-nhap">
+      <label>Tên đăng nhập<br><input name="username" required autofocus></label>
+      <label>Mật khẩu<br><input name="password" type="password" required></label>
+      <p><button type="submit">Đăng nhập</button></p>
+    </form>
+  </main>
+  <script>
+    const thongBao = (noiDung, loi = false) => {
+      const o = document.getElementById('thongbao');
+      o.textContent = noiDung || '';
+      o.className = loi ? 'loi' : '';
+    };
+    fetch('/api/auth/toi').then(r => {
+      if (r.ok) location.href = '/';
+    }).catch(() => {});
+    document.getElementById('form-dang-nhap').onsubmit = async (e) => {
+      e.preventDefault();
+      const f = new FormData(e.target);
+      try {
+        const res = await fetch('/api/auth/dang-nhap', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            username: f.get('username'),
+            password: f.get('password')
+          })
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.detail || 'Sai tài khoản hoặc mật khẩu');
+        location.href = '/';
+      } catch (loi) {
+        thongBao(loi.message, true);
+      }
+    };
+  </script>
+</body>
+</html>
