@@ -1,18 +1,22 @@
 package com.nhom3.quanlydonhang.kho;
 
 import java.util.List;
+import java.util.Map;
 
 import com.fasterxml.jackson.annotation.JsonProperty;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.multipart.MultipartFile;
 
 import static org.springframework.http.HttpStatus.CREATED;
 
 @RestController
 public class ApiKho {
     private final DichVuKho kho;
+    private final DichVuAnhSanPham anhSanPham;
 
-    public ApiKho(DichVuKho kho) {
+    public ApiKho(DichVuKho kho, DichVuAnhSanPham anhSanPham) {
         this.kho = kho;
+        this.anhSanPham = anhSanPham;
     }
 
     public record NhapKho(@JsonProperty("quantity") int soLuong) {}
@@ -22,6 +26,11 @@ public class ApiKho {
     @ResponseStatus(CREATED)
     public DichVuKho.SanPham tao(@RequestBody DichVuKho.TaoSanPham yeuCau) {
         return kho.tao(yeuCau);
+    }
+
+    @PostMapping("/products/anh")
+    public Map<String, String> taiAnh(@RequestParam("file") MultipartFile tep) {
+        return Map.of("imageUrl", anhSanPham.luu(tep));
     }
 
     @GetMapping("/products")

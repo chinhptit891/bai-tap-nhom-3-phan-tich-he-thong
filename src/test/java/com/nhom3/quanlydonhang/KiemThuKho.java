@@ -12,7 +12,8 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 
 @SpringBootTest(properties = {
         "don-hang.tep-du-lieu=build/tmp/donhang-kiemthu-kho.db",
-        "kho.tep-du-lieu=build/tmp/kho-kiemthu.db"
+        "kho.tep-du-lieu=build/tmp/kho-kiemthu.db",
+        "du-lieu-mau.enabled=false"
 })
 class KiemThuKho {
     @Autowired
@@ -22,7 +23,7 @@ class KiemThuKho {
     void giuVaHoanNhieuLanChiThayDoiTonMotLan() {
         String sku = "BAN-PHIM-" + System.nanoTime();
         String maDon = "don-" + System.nanoTime();
-        SanPham sanPham = kho.tao(new TaoSanPham(sku, "Ban phim", 450_000L, 5));
+        SanPham sanPham = kho.tao(new TaoSanPham(sku, "Ban phim", 450_000L, 5, null));
         var cacDong = List.of(new DongGiu(sanPham.ma(), 2));
 
         assertEquals("DA_GIU", kho.giu(maDon, cacDong).trangThai());

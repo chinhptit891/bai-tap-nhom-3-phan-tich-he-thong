@@ -38,6 +38,7 @@ public class BoLocDangNhap implements HandlerInterceptor {
     private static boolean congKhai(String duongDan, String phuongThuc) {
         if (duongDan.equals("/dangnhap.html")
                 || duongDan.startsWith("/giaodien/")
+                || duongDan.startsWith("/anh-san-pham/")
                 || duongDan.equals("/error")) {
             return true;
         }

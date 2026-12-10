@@ -101,10 +101,11 @@ public class DichVuBaoCao {
         Integer tongDon = donHangJdbc.queryForObject("SELECT COUNT(*) FROM don_hang", Integer.class);
         Integer tongSanPham = khoJdbc.queryForObject("SELECT COUNT(*) FROM san_pham", Integer.class);
         List<TonThap> tonThap = khoJdbc.query("""
-                SELECT ma, sku, ten, ton FROM san_pham
+                SELECT ma, sku, ten, ton, anh_url FROM san_pham
                 WHERE ton <= ? ORDER BY ton ASC, ma ASC LIMIT 50
                 """, (dong, soThuTu) -> new TonThap(
-                dong.getLong("ma"), dong.getString("sku"), dong.getString("ten"), dong.getInt("ton")
+                dong.getLong("ma"), dong.getString("sku"), dong.getString("ten"), dong.getInt("ton"),
+                dong.getString("anh_url")
         ), nguongTon);
 
         TongQuan tongQuan = new TongQuan(

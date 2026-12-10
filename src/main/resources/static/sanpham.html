@@ -3,9 +3,9 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Sản phẩm / Tồn kho</title>
-  <link rel="stylesheet" href="/giaodien/giaodien.css?v=9">
-  <script src="/giaodien/giaodien.js?v=9" defer></script>
+  <title>Sản phẩm</title>
+  <link rel="stylesheet" href="/giaodien/giaodien.css?v=10">
+  <script src="/giaodien/giaodien.js?v=10" defer></script>
 </head>
 <body>
   <header class="thanh-tab">
@@ -15,19 +15,20 @@
   </header>
 
   <main class="noi-dung">
-    <h1>Sản phẩm / Tồn kho</h1>
+    <h1>Sản phẩm</h1>
     <p id="thongbao"></p>
 
     <section class="hop">
       <div class="thanh-cong-cu">
-        <input id="o-tim-sp" type="text" placeholder="Tìm kiếm">
-        <button type="button" id="lam-moi">Tìm</button>
+        <input id="o-tim-sp" type="text" placeholder="Tìm theo tên, SKU hoặc mã">
+        <button type="button" id="lam-moi">Tìm kiếm</button>
         <button type="button" id="nut-them-sp">Thêm</button>
       </div>
       <div class="cuon">
         <table class="bang">
           <thead>
             <tr>
+              <th>Ảnh</th>
               <th>Mã</th>
               <th>SKU</th>
               <th>Tên</th>
@@ -49,6 +50,8 @@
       <label>Tên sản phẩm<br><input name="ten" required></label>
       <label>Giá bán (VND)<br><input name="gia" type="number" min="0" step="1" required></label>
       <label>Số lượng tồn<br><input name="ton" type="number" min="0" step="1" required></label>
+      <label>Ảnh sản phẩm<br><input id="them-sp-anh" name="anh" type="file" accept="image/jpeg,image/png,image/webp"></label>
+      <div class="xem-truoc-anh" id="xem-them-anh" hidden><img alt="Xem trước"></div>
       <p class="hang-nut-dlg">
         <button type="submit">Thêm</button>
         <button type="button" class="phu" id="dong-them-sp">Hủy</button>
@@ -60,10 +63,12 @@
     <form id="form-sua-sp">
       <h2>Cập nhật sản phẩm</h2>
       <p class="chu-phu">Mã: <b id="sua-sp-ma"></b> · SKU: <b id="sua-sp-sku"></b></p>
+      <div class="xem-truoc-anh" id="xem-sua-anh"><img id="sua-sp-anh-hien" alt="Ảnh sản phẩm"></div>
       <label>Tên sản phẩm<br><input id="sua-sp-ten" required></label>
       <label>Giá bán (VND)<br><input id="sua-sp-gia" type="number" min="0" step="1" required></label>
-      <label>Nhập thêm tồn<br><input id="sua-sp-nhap" type="number" min="1" step="1" placeholder="Để trống nếu không nhập"></label>
-      <p class="chu-phu">Giá mới chỉ áp dụng đơn sau này. Đơn cũ giữ giá lúc bán.</p>
+      <label>Số lượng nhập thêm<br><input id="sua-sp-nhap" type="number" min="1" step="1" placeholder="Để trống nếu không nhập thêm"></label>
+      <label>Đổi ảnh<br><input id="sua-sp-anh" type="file" accept="image/jpeg,image/png,image/webp"></label>
+      <p class="chu-phu">Giá mới chỉ áp dụng cho đơn sau này. Đơn cũ giữ nguyên giá lúc bán.</p>
       <p class="hang-nut-dlg">
         <button type="submit">Cập nhật</button>
         <button type="button" class="nguy-hiem" id="xoa-sp">Xóa</button>

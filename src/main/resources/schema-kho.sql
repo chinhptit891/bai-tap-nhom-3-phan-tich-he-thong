@@ -4,7 +4,8 @@ CREATE TABLE IF NOT EXISTS san_pham (
     ten TEXT NOT NULL,
     gia INTEGER NOT NULL CHECK (gia >= 0),
     ton INTEGER NOT NULL CHECK (ton BETWEEN 0 AND 2147483647),
-    dang_giu INTEGER NOT NULL DEFAULT 0 CHECK (dang_giu >= 0 AND dang_giu + ton <= 2147483647)
+    dang_giu INTEGER NOT NULL DEFAULT 0 CHECK (dang_giu >= 0 AND dang_giu + ton <= 2147483647),
+    anh_url TEXT
 );
 CREATE TABLE IF NOT EXISTS phieu_giu (
     ma_don TEXT PRIMARY KEY,

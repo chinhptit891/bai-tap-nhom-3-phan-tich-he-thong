@@ -4,8 +4,8 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Đơn hàng</title>
-  <link rel="stylesheet" href="/giaodien/giaodien.css?v=9">
-  <script src="/giaodien/giaodien.js?v=9" defer></script>
+  <link rel="stylesheet" href="/giaodien/giaodien.css?v=10">
+  <script src="/giaodien/giaodien.js?v=10" defer></script>
 </head>
 <body>
   <header class="thanh-tab">
@@ -23,12 +23,12 @@
         <input id="o-tim" type="text" placeholder="Tìm kiếm">
         <select id="bo-loc">
           <option value="">Tất cả</option>
-          <option value="PENDING">Chờ giữ hàng</option>
+          <option value="PENDING">Chờ xác nhận</option>
           <option value="CONFIRMED">Đã xác nhận</option>
           <option value="SHIPPING">Đang giao hàng</option>
           <option value="DELIVERED">Đã giao hàng</option>
-          <option value="REJECTED">Bị từ chối</option>
-          <option value="CANCEL_PENDING">Đang hủy</option>
+          <option value="REJECTED">Từ chối</option>
+          <option value="CANCEL_PENDING">Đang xử lý hủy</option>
           <option value="CANCELLED">Đã hủy</option>
         </select>
         <button type="button" id="lam-moi">Tìm kiếm</button>
@@ -81,6 +81,7 @@
     <p id="sua-nguoi-tao" class="chu-phu"></p>
     <label>Tên khách hàng<br><input id="sua-ten" maxlength="200"></label>
     <label>Trạng thái<br><select id="sua-trang-thai"></select></label>
+    <p id="ghi-chu-trang-thai" class="chu-phu">Bạn có thể chuyển sang bước tiếp theo hoặc chọn Đã hủy. Trạng thái Từ chối chỉ xuất hiện khi thiếu hàng; Đang xử lý hủy là bước trung gian khi hệ thống hoàn kho.</p>
     <p class="hang-nut-dlg">
       <button type="button" id="luu-sua">Cập nhật</button>
       <button type="button" id="huy-don" class="phu">Hủy đơn</button>

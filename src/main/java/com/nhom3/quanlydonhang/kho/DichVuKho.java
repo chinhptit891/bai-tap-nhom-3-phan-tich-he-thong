@@ -21,11 +21,14 @@ public class DichVuKho {
     }
 
     public record SanPham(@JsonProperty("id") long ma, String sku, @JsonProperty("name") String ten,
-                          @JsonProperty("price") long gia, @JsonProperty("availableQuantity") int ton) {}
+                          @JsonProperty("price") long gia, @JsonProperty("availableQuantity") int ton,
+                          @JsonProperty("imageUrl") String anhUrl) {}
     public record TaoSanPham(String sku, @JsonProperty("name") String ten, @JsonProperty("price") Long gia,
-                             @JsonProperty("availableQuantity") Integer ton) {}
+                             @JsonProperty("availableQuantity") Integer ton,
+                             @JsonProperty("imageUrl") String anhUrl) {}
     public record SuaSanPham(@JsonProperty("name") String ten, @JsonProperty("price") Long gia,
-                             @JsonProperty("addStock") Integer nhapThem) {}
+                             @JsonProperty("addStock") Integer nhapThem,
+                             @JsonProperty("imageUrl") String anhUrl) {}
     public record DongGiu(@JsonProperty("productId") long maSanPham, @JsonProperty("quantity") int soLuong) {}
     public record KetQua(@JsonProperty("status") String trangThai, @JsonProperty("reason") String lyDo) {}
 
@@ -35,9 +38,10 @@ public class DichVuKho {
                 || yeuCau.gia() == null || yeuCau.gia() < 0 || yeuCau.ton() == null || yeuCau.ton() < 0) {
             throw new ResponseStatusException(BAD_REQUEST, "SKU, ten, gia hoac ton khong hop le");
         }
+        String anh = chuanHoaAnh(yeuCau.anhUrl());
         int daTao = coSoDuLieu.update("""
-                INSERT INTO san_pham(sku, ten, gia, ton) VALUES (?, ?, ?, ?) ON CONFLICT(sku) DO NOTHING
-                """, yeuCau.sku().strip(), yeuCau.ten().strip(), yeuCau.gia(), yeuCau.ton());
+                INSERT INTO san_pham(sku, ten, gia, ton, anh_url) VALUES (?, ?, ?, ?, ?) ON CONFLICT(sku) DO NOTHING
+                """, yeuCau.sku().strip(), yeuCau.ten().strip(), yeuCau.gia(), yeuCau.ton(), anh);
         if (daTao == 0) {
             throw new ResponseStatusException(CONFLICT, "SKU da ton tai");
         }
@@ -46,15 +50,11 @@ public class DichVuKho {
     }
 
     public List<SanPham> lietKe() {
-        return coSoDuLieu.query("SELECT * FROM san_pham ORDER BY ma DESC", (dong, soThuTu) ->
-                new SanPham(dong.getLong("ma"), dong.getString("sku"), dong.getString("ten"),
-                        dong.getLong("gia"), dong.getInt("ton")));
+        return coSoDuLieu.query("SELECT * FROM san_pham ORDER BY ma DESC", this::mapSanPham);
     }
 
     public SanPham tim(long ma) {
-        return coSoDuLieu.query("SELECT * FROM san_pham WHERE ma = ?", (dong, soThuTu) ->
-                        new SanPham(dong.getLong("ma"), dong.getString("sku"), dong.getString("ten"),
-                                dong.getLong("gia"), dong.getInt("ton")), ma)
+        return coSoDuLieu.query("SELECT * FROM san_pham WHERE ma = ?", this::mapSanPham, ma)
                 .stream().findFirst().orElseThrow(() -> new ResponseStatusException(NOT_FOUND, "Khong tim thay san pham"));
     }
 
@@ -105,6 +105,15 @@ public class DichVuKho {
             }
             if (yeuCau.gia() != hienTai.gia()) {
                 coSoDuLieu.update("UPDATE san_pham SET gia = ? WHERE ma = ?", yeuCau.gia(), ma);
+                daDoi = true;
+            }
+        }
+        if (yeuCau.anhUrl() != null) {
+            String anh = chuanHoaAnh(yeuCau.anhUrl());
+            String cu = hienTai.anhUrl() == null ? "" : hienTai.anhUrl();
+            String moi = anh == null ? "" : anh;
+            if (!moi.equals(cu)) {
+                coSoDuLieu.update("UPDATE san_pham SET anh_url = ? WHERE ma = ?", anh, ma);
                 daDoi = true;
             }
         }
@@ -191,9 +200,25 @@ public class DichVuKho {
         return ketQua;
     }
 
+    private SanPham mapSanPham(java.sql.ResultSet dong, int soThuTu) throws java.sql.SQLException {
+        return new SanPham(dong.getLong("ma"), dong.getString("sku"), dong.getString("ten"),
+                dong.getLong("gia"), dong.getInt("ton"), dong.getString("anh_url"));
+    }
+
     private KetQua docPhieu(String maDon) {
         return coSoDuLieu.query("SELECT * FROM phieu_giu WHERE ma_don = ?", (dong, soThuTu) ->
                         new KetQua(dong.getString("trang_thai"), dong.getString("ly_do")), maDon)
                 .stream().findFirst().orElseThrow(() -> new ResponseStatusException(NOT_FOUND, "Khong tim thay phieu giu"));
+    }
+
+    private static String chuanHoaAnh(String anhUrl) {
+        if (anhUrl == null || anhUrl.isBlank()) {
+            return null;
+        }
+        String anh = anhUrl.strip();
+        if (!anh.startsWith("/anh-san-pham/")) {
+            throw new ResponseStatusException(BAD_REQUEST, "Duong dan anh khong hop le");
+        }
+        return anh;
     }
 }

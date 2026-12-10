@@ -4,8 +4,8 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Trang chủ</title>
-  <link rel="stylesheet" href="/giaodien/giaodien.css?v=9">
-  <script src="/giaodien/giaodien.js?v=9" defer></script>
+  <link rel="stylesheet" href="/giaodien/giaodien.css?v=10">
+  <script src="/giaodien/giaodien.js?v=10" defer></script>
 </head>
 <body>
   <header class="thanh-tab">
@@ -30,7 +30,7 @@
         <span>→</span>
         <input id="den-ngay" type="date">
       </span>
-      <label>Tồn ≤ <input id="nguong-ton" type="number" min="0" value="5" style="width:72px"></label>
+      <label>Còn dưới <input id="nguong-ton" type="number" min="0" value="5" style="width:72px"></label>
       <button type="button" id="lam-moi-bao-cao">Tải lại</button>
     </div>
 
@@ -45,17 +45,17 @@
       </div>
       <div class="o-thong-ke">
         <div class="so" id="so-don-ky">-</div>
-        <div class="nhan">Đơn đã giao (kỳ)</div>
+        <div class="nhan">Đơn đã giao</div>
       </div>
       <div class="o-thong-ke">
         <div class="so" id="doanh-thu-ky">-</div>
-        <div class="nhan">Doanh thu kỳ</div>
+        <div class="nhan">Doanh thu (theo kỳ)</div>
       </div>
     </div>
 
     <section class="hop">
       <h2>Doanh thu theo ngày</h2>
-      <p class="chu-phu">Tính theo tiền đã chốt trên đơn đã giao (không đổi khi sửa giá sản phẩm).</p>
+      <p class="chu-phu">Tính theo tổng tiền trên đơn đã giao. Đổi giá sản phẩm sau này không ảnh hưởng đơn cũ.</p>
       <div class="cuon">
         <table class="bang">
           <thead>
@@ -79,7 +79,7 @@
               <th>Mã</th>
               <th>Khách</th>
               <th>Nhân viên</th>
-              <th>Hàng</th>
+              <th>Sản phẩm</th>
               <th>Tiền đơn</th>
               <th>Thời gian</th>
             </tr>
@@ -105,11 +105,12 @@
     </section>
 
     <section class="hop">
-      <h2>Tồn thấp <span id="so-ton-thap"></span></h2>
+      <h2>Sắp hết hàng <span id="so-ton-thap"></span></h2>
       <div class="cuon">
         <table class="bang">
           <thead>
             <tr>
+              <th>Ảnh</th>
               <th>Mã</th>
               <th>SKU</th>
               <th>Tên</th>
@@ -122,8 +123,16 @@
     </section>
 
     <div class="luoi-chuc-nang">
-      <a class="o-chuc-nang" href="/donhang.html"><h2>Đơn hàng</h2></a>
-      <a class="o-chuc-nang" href="/sanpham.html"><h2>Sản phẩm / Tồn kho</h2></a>
+      <a class="o-chuc-nang" href="/donhang.html">
+        <h2>Đơn hàng</h2>
+        <p>Tạo đơn, cập nhật trạng thái giao hàng và theo dõi đơn của khách.</p>
+        <span class="nut-vao">Vào quản lý →</span>
+      </a>
+      <a class="o-chuc-nang" href="/sanpham.html">
+        <h2>Sản phẩm</h2>
+        <p>Quản lý danh mục, giá bán, tồn kho và hình ảnh sản phẩm.</p>
+        <span class="nut-vao">Vào quản lý →</span>
+      </a>
     </div>
   </main>
 </body>

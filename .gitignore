@@ -39,7 +39,7 @@ out/
 ### Cursor ###
 .cursor/
 
-# Du lieu SQLite tren may
+# Du lieu SQLite local (giu file mau o root de clone chay ngay)
 /data/
-/orders.db*
-/inventory.db*
+# /orders.db*
+# /inventory.db*

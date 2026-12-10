@@ -17,7 +17,8 @@ public final class MoHinhBaoCao {
     public record TonThap(@JsonProperty("id") long ma,
                           @JsonProperty("sku") String sku,
                           @JsonProperty("name") String ten,
-                          @JsonProperty("availableQuantity") int ton) {}
+                          @JsonProperty("availableQuantity") int ton,
+                          @JsonProperty("imageUrl") String anhUrl) {}
 
     public record DonDoanhThu(@JsonProperty("id") String ma,
                               @JsonProperty("customerName") String tenKhach,

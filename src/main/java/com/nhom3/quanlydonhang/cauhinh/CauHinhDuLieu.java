@@ -29,7 +29,9 @@ public class CauHinhDuLieu {
 
     @Bean(destroyMethod = "close")
     DataSource khoDataSource(@Value("${kho.tep-du-lieu:inventory.db}") String tep) {
-        return taoSqlite(tep, "schema-kho.sql");
+        HikariDataSource dataSource = taoSqlite(tep, "schema-kho.sql");
+        nangCapBangSanPham(dataSource);
+        return dataSource;
     }
 
     private static void nangCapBangDonHang(DataSource dataSource) {
@@ -41,6 +43,15 @@ public class CauHinhDuLieu {
         }
         if (!cot.contains("ten_nguoi_tao")) {
             jdbc.execute("ALTER TABLE don_hang ADD COLUMN ten_nguoi_tao TEXT");
+        }
+    }
+
+    private static void nangCapBangSanPham(DataSource dataSource) {
+        var jdbc = new JdbcTemplate(dataSource);
+        Set<String> cot = new HashSet<>(jdbc.query("PRAGMA table_info(san_pham)",
+                (dong, so) -> dong.getString("name")));
+        if (!cot.contains("anh_url")) {
+            jdbc.execute("ALTER TABLE san_pham ADD COLUMN anh_url TEXT");
         }
     }
 

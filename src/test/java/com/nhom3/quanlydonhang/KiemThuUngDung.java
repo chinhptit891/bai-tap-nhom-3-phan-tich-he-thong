@@ -10,7 +10,8 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 
 @SpringBootTest(properties = {
         "don-hang.tep-du-lieu=build/tmp/donhang-kiemthu.db",
-        "kho.tep-du-lieu=build/tmp/kho-kiemthu-don.db"
+        "kho.tep-du-lieu=build/tmp/kho-kiemthu-don.db",
+        "du-lieu-mau.enabled=false"
 })
 class KiemThuUngDung {
     @Autowired
