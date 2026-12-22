@@ -115,6 +115,10 @@ a { color: inherit; text-decoration: none; }
   padding: 20px;
 }
 
+.noi-dung-rong {
+  max-width: none;
+}
+
 h1 {
   margin: 0 0 12px;
   font-size: 24px;
@@ -267,6 +271,18 @@ button.nguy-hiem {
 .bang tr.dong-chon:hover { background: var(--hover); }
 .bang tr.chon { background: var(--chon); }
 
+.cot-san-pham,
+#danh-sach-don td:nth-child(4) {
+  white-space: normal;
+  min-width: 180px;
+  line-height: 1.4;
+}
+
+#danh-sach-don .cot-thao-tac {
+  white-space: normal;
+  min-width: 150px;
+}
+
 .cot-thao-tac {
   white-space: nowrap;
 }
@@ -338,6 +354,10 @@ button.nguy-hiem {
   display: inline-flex;
   align-items: center;
   gap: 6px;
+}
+
+.khoang-custom[hidden] {
+  display: none;
 }
 
 .hop-thoai {

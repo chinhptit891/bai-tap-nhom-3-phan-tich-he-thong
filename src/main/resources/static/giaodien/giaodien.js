@@ -758,8 +758,44 @@ if (co('o-tim-sp')) {
 if (co('trang-truoc')) lay('trang-truoc').onclick = () => { if (trang > 0) { trang--; taiDuLieu(); } };
 if (co('trang-sau')) lay('trang-sau').onclick = () => { trang++; taiDuLieu(); };
 
+function ngayVn(giaTri) {
+  if (!giaTri) return '';
+  const [nam, thang, ngay] = giaTri.split('-');
+  return ngay + '/' + thang + '/' + nam;
+}
+
+function tenKhoangDangChon() {
+  const ky = lay('ky-bao-cao').value;
+  if (ky === 'today') return 'hôm nay';
+  if (ky === 'month') return 'trong tháng này';
+  if (ky === 'custom') {
+    const tu = lay('tu-ngay').value;
+    const den = lay('den-ngay').value;
+    if (tu && den && tu === den) return 'ngày ' + ngayVn(tu);
+    if (tu && den) return 'từ ' + ngayVn(tu) + ' đến ' + ngayVn(den);
+    return 'theo khoảng ngày đã chọn';
+  }
+  return 'trong 7 ngày qua';
+}
+
+function capNhatNhanBaoCao() {
+  if (!co('nhan-doanh-thu')) return;
+  const khoang = tenKhoangDangChon();
+  const ky = lay('ky-bao-cao').value;
+  lay('nhan-doanh-thu').textContent = ky === 'today'
+    ? 'Doanh thu hôm nay'
+    : ky === '7d'
+      ? 'Doanh thu 7 ngày qua'
+      : ky === 'month'
+        ? 'Doanh thu tháng này'
+        : 'Doanh thu ' + khoang;
+  lay('nhan-don-da-giao').textContent = 'Đơn đã giao ' + khoang;
+  lay('tieu-de-don-da-giao').textContent = 'Đơn đã giao ' + khoang;
+}
+
 async function taiBaoCao() {
   if (!laTrangChu) return;
+  capNhatNhanBaoCao();
   const ky = lay('ky-bao-cao').value;
   const nguong = Number(lay('nguong-ton').value || 5);
   let url = '/api/bao-cao?period=' + encodeURIComponent(ky) + '&lowStock=' + nguong;
@@ -798,7 +834,7 @@ async function taiBaoCao() {
     const tr = document.createElement('tr');
     const td = document.createElement('td');
     td.colSpan = 6;
-    td.textContent = 'Chưa có đơn đã giao trong kỳ này';
+    td.textContent = 'Chưa có đơn đã giao ' + tenKhoangDangChon();
     tr.append(td);
     bangDon.append(tr);
   } else {
