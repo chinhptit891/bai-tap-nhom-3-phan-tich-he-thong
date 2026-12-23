@@ -32,13 +32,13 @@ public class DichVuBaoCao {
 
     public BaoCao lay(String ky, String tu, String den, int nguongTon) {
         if (nguongTon < 0 || nguongTon > 1_000_000) {
-            throw new ResponseStatusException(BAD_REQUEST, "Nguong ton khong hop le");
+            throw new ResponseStatusException(BAD_REQUEST, "Ngưỡng tồn không hợp lệ");
         }
         LocalDate[] khoang = tinhKhoang(ky, tu, den);
         LocalDate tuNgay = khoang[0];
         LocalDate denNgay = khoang[1];
         if (denNgay.isBefore(tuNgay) || tuNgay.plusDays(92).isBefore(denNgay)) {
-            throw new ResponseStatusException(BAD_REQUEST, "Khoang ngay khong hop le (toi da 93 ngay)");
+            throw new ResponseStatusException(BAD_REQUEST, "Khoảng ngày không hợp lệ (tối đa 93 ngày)");
         }
 
         String mocTu = tuNgay.atStartOfDay(MUI_GIO).toInstant().toString();
@@ -84,7 +84,7 @@ public class DichVuBaoCao {
         }).toList();
 
         List<String> thuTuTrangThai = List.of(
-                CHO_GIU, DA_XAC_NHAN, DANG_GIAO, DA_GIAO, BI_TU_CHOI, CHO_HUY, DA_HUY);
+                CHO_GIU, DA_XAC_NHAN, DANG_GIAO, DA_GIAO, CHO_HUY, DA_HUY);
         Map<String, Integer> demTrangThai = new LinkedHashMap<>();
         for (String trangThai : thuTuTrangThai) {
             demTrangThai.put(trangThai, 0);
@@ -102,7 +102,7 @@ public class DichVuBaoCao {
         Integer tongSanPham = khoJdbc.queryForObject("SELECT COUNT(*) FROM san_pham", Integer.class);
         List<TonThap> tonThap = khoJdbc.query("""
                 SELECT ma, sku, ten, ton, anh_url FROM san_pham
-                WHERE ton <= ? ORDER BY ton ASC, ma ASC LIMIT 50
+                WHERE ton <= ? ORDER BY ton ASC, ma ASC
                 """, (dong, soThuTu) -> new TonThap(
                 dong.getLong("ma"), dong.getString("sku"), dong.getString("ten"), dong.getInt("ton"),
                 dong.getString("anh_url")
@@ -130,15 +130,15 @@ public class DichVuBaoCao {
             case "month", "thang" -> new LocalDate[]{homNay.withDayOfMonth(1), homNay};
             case "custom" -> {
                 if (tu == null || den == null || tu.isBlank() || den.isBlank()) {
-                    throw new ResponseStatusException(BAD_REQUEST, "Can from va to cho ky custom");
+                    throw new ResponseStatusException(BAD_REQUEST, "Chọn từ ngày và đến ngày");
                 }
                 try {
                     yield new LocalDate[]{LocalDate.parse(tu.strip()), LocalDate.parse(den.strip())};
                 } catch (Exception loi) {
-                    throw new ResponseStatusException(BAD_REQUEST, "Ngay custom khong hop le", loi);
+                    throw new ResponseStatusException(BAD_REQUEST, "Ngày không hợp lệ", loi);
                 }
             }
-            default -> throw new ResponseStatusException(BAD_REQUEST, "Ky bao cao khong hop le");
+            default -> throw new ResponseStatusException(BAD_REQUEST, "Kỳ báo cáo không hợp lệ");
         };
     }
 }

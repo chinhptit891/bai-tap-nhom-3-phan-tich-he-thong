@@ -53,6 +53,7 @@ public class DichVuDuLieuMau implements ApplicationRunner {
 
     @Override
     public void run(ApplicationArguments args) {
+        xoaDonTuChoiCu();
         if (!bat) {
             return;
         }
@@ -61,6 +62,15 @@ public class DichVuDuLieuMau implements ApplicationRunner {
             napDonHangNeuTrong();
         } catch (Exception loi) {
             NHAT_KY.warn("Khong nap duoc du lieu mau: {}", loi.getMessage());
+        }
+    }
+
+    private void xoaDonTuChoiCu() {
+        donHangJdbc.update("DELETE FROM dong_don WHERE ma_don IN (SELECT ma FROM don_hang WHERE trang_thai = 'REJECTED')");
+        int soDon = donHangJdbc.update("DELETE FROM don_hang WHERE trang_thai = 'REJECTED'");
+        khoJdbc.update("DELETE FROM phieu_giu WHERE trang_thai = 'TU_CHOI'");
+        if (soDon > 0) {
+            NHAT_KY.info("Da xoa {} don bi tu choi cu", soDon);
         }
     }
 
@@ -119,7 +129,7 @@ public class DichVuDuLieuMau implements ApplicationRunner {
         };
         String[] trangThai = {
                 "DELIVERED", "DELIVERED", "DELIVERED", "DELIVERED", "DELIVERED",
-                "DELIVERED", "SHIPPING", "CONFIRMED", "CANCELLED", "REJECTED"
+                "DELIVERED", "SHIPPING", "CONFIRMED", "CANCELLED", "DELIVERED"
         };
 
         LocalDate batDau = LocalDate.of(2026, 11, 1);
@@ -148,8 +158,7 @@ public class DichVuDuLieuMau implements ApplicationRunner {
                     INSERT INTO don_hang(ma, khoa, dau_van_tay, ten_khach, tong_tien, trang_thai, ly_do, ngay_tao,
                                          ma_nguoi_tao, ten_nguoi_tao)
                     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-                    """, ma, khoa, "seed-fp-" + i, khach[i % khach.length], tong, tt,
-                    "REJECTED".equals(tt) ? "Khong du hang" : null,
+                    """, ma, khoa, "seed-fp-" + i, khach[i % khach.length], tong, tt, null,
                     ngayTao.toString(), taoBoi.ma(), taoBoi.hoTen());
 
             donHangJdbc.update("INSERT INTO dong_don VALUES (?, ?, ?, ?, ?)",
@@ -179,9 +188,6 @@ public class DichVuDuLieuMau implements ApplicationRunner {
                 if (haiSp) {
                     khoJdbc.update("INSERT INTO dong_giu VALUES (?, ?, ?)", ma, sp2.ma(), 1);
                 }
-            } else if ("REJECTED".equals(tt)) {
-                khoJdbc.update("INSERT INTO phieu_giu(ma_don, trang_thai, ly_do) VALUES (?, 'TU_CHOI', ?)",
-                        ma, "Khong du hang");
             }
         }
         NHAT_KY.info("Da nap {} don hang mau tu {} den {}", soDon, batDau, ketThuc);

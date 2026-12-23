@@ -202,12 +202,13 @@ sequenceDiagram
   NV->>UI: Dialog Thêm đơn
   UI->>AD: POST /orders + Idempotency-Key
   AD->>DD: tao(..., phien hiện tại)
-  Note over DD: Chốt giá/tên SP vào dòng đơn<br/>Lưu ma_nguoi_tao, ten_nguoi_tao
-  DD->>DK: giu(maDon)
-  alt Đủ hàng
+  DD->>DK: Kiểm tra tồn từng sản phẩm
+  alt Thiếu hàng
+    DD-->>UI: 409 "Không đủ hàng: ..." (không lưu đơn)
+  else Đủ hàng
+    Note over DD: Chốt giá/tên SP vào dòng đơn<br/>Lưu ma_nguoi_tao, ten_nguoi_tao
+    DD->>DK: giu(maDon)
     DK-->>DD: DA_GIU → CONFIRMED
-  else Thiếu hàng
-    DK-->>DD: TU_CHOI → REJECTED
   end
 ```
 
@@ -262,10 +263,9 @@ Có bảng chi tiết: mã đơn, khách, nhân viên tạo, hàng (kèm giá ch
 
 ```mermaid
 stateDiagram-v2
-  [*] --> PENDING: Tạo đơn
+  [*] --> PENDING: Tạo đơn (đủ hàng)
 
   PENDING --> CONFIRMED: Giữ hàng OK
-  PENDING --> REJECTED: Không đủ hàng
 
   CONFIRMED --> SHIPPING: Cập nhật
   SHIPPING --> DELIVERED: Cập nhật
@@ -274,7 +274,6 @@ stateDiagram-v2
   SHIPPING --> CANCEL_PENDING: Hủy
   CANCEL_PENDING --> CANCELLED: Hoàn kho
 
-  REJECTED --> [*]: Có thể xóa
   CANCELLED --> [*]: Có thể xóa
   DELIVERED --> [*]: Có thể xóa
 ```
@@ -284,7 +283,7 @@ stateDiagram-v2
 | Sửa tên khách | `PENDING`, `CONFIRMED`, `SHIPPING` |
 | Chuyển tay | `CONFIRMED` → `SHIPPING` → `DELIVERED` |
 | Hủy | `CONFIRMED` hoặc `SHIPPING` |
-| Xóa | `REJECTED`, `CANCELLED`, `DELIVERED` |
+| Xóa | `CANCELLED`, `DELIVERED` |
 | Idempotency | Header `Idempotency-Key` + cùng nội dung → trả đơn cũ |
 
 ---

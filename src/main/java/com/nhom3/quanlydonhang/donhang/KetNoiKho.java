@@ -11,7 +11,7 @@ import static com.nhom3.quanlydonhang.donhang.MoHinhDonHang.DongDat;
 public class KetNoiKho {
     private final DichVuKho kho;
 
-    public record SanPham(String ten, long gia) {}
+    public record SanPham(String ten, long gia, int ton) {}
     public record KetQua(String trangThai, String lyDo) {}
 
     public KetNoiKho(DichVuKho kho) {
@@ -20,7 +20,11 @@ public class KetNoiKho {
 
     public SanPham tim(long ma) {
         var sanPham = kho.tim(ma);
-        return new SanPham(sanPham.ten(), sanPham.gia());
+        return new SanPham(sanPham.ten(), sanPham.gia(), sanPham.ton());
+    }
+
+    public void xoaPhieuTuChoi(String maDon) {
+        kho.xoaPhieuTuChoi(maDon);
     }
 
     public KetQua giu(String maDon, List<DongDat> cacDong) {

@@ -33,7 +33,7 @@ public class DichVuDonHang {
     );
     private static final Set<String> CO_THE_HUY = Set.of(DA_XAC_NHAN, DANG_GIAO);
     private static final Set<String> CO_THE_SUA_TEN = Set.of(CHO_GIU, DA_XAC_NHAN, DANG_GIAO);
-    private static final Set<String> CO_THE_XOA = Set.of(BI_TU_CHOI, DA_HUY, DA_GIAO);
+    private static final Set<String> CO_THE_XOA = Set.of(DA_HUY, DA_GIAO);
 
     private final KhoLuuDonHang noiLuu;
     private final KetNoiKho kho;
@@ -46,7 +46,7 @@ public class DichVuDonHang {
     public KetQuaTao tao(String khoa, YeuCauDat yeuCau, PhienDangNhap nguoiTao) {
         kiemTra(khoa, yeuCau);
         if (nguoiTao == null) {
-            throw new ResponseStatusException(UNAUTHORIZED, "Chua dang nhap");
+            throw new ResponseStatusException(UNAUTHORIZED, "Chưa đăng nhập");
         }
         String tenKhach = yeuCau.tenKhach().strip();
         List<DongDat> cacDongDat = yeuCau.cacDong().stream().sorted(Comparator.comparingLong(DongDat::maSanPham)).toList();
@@ -61,16 +61,19 @@ public class DichVuDonHang {
         try {
             for (DongDat dong : cacDongDat) {
                 var sanPham = kho.tim(dong.maSanPham());
+                if (sanPham.ton() < dong.soLuong()) {
+                    throw loiThieuHang(sanPham, dong.soLuong());
+                }
                 tongTien = Math.addExact(tongTien, Math.multiplyExact(sanPham.gia(), dong.soLuong()));
                 cacDong.add(new DongDon(dong.maSanPham(), sanPham.ten(), dong.soLuong(), sanPham.gia()));
             }
         } catch (ResponseStatusException loi) {
             if (loi.getStatusCode() == NOT_FOUND) {
-                throw new ResponseStatusException(BAD_REQUEST, "San pham khong ton tai", loi);
+                throw new ResponseStatusException(BAD_REQUEST, "Sản phẩm không tồn tại", loi);
             }
             throw loi;
         } catch (ArithmeticException loi) {
-            throw new ResponseStatusException(BAD_REQUEST, "Tong tien vuot gioi han", loi);
+            throw new ResponseStatusException(BAD_REQUEST, "Tổng tiền vượt giới hạn", loi);
         }
 
         DonHang don = new DonHang(UUID.randomUUID().toString(), tenKhach, CHO_GIU, tongTien, null,
@@ -80,7 +83,21 @@ public class DichVuDonHang {
             return ketQua;
         }
         xuLyDonCho(don);
+        if (!noiLuu.tonTai(don.ma())) {
+            for (DongDat dong : cacDongDat) {
+                var sanPham = kho.tim(dong.maSanPham());
+                if (sanPham.ton() < dong.soLuong()) {
+                    throw loiThieuHang(sanPham, dong.soLuong());
+                }
+            }
+            throw new ResponseStatusException(CONFLICT, "Không đủ hàng, vui lòng thử lại");
+        }
         return new KetQuaTao(noiLuu.doc(don.ma()), true);
+    }
+
+    private static ResponseStatusException loiThieuHang(KetNoiKho.SanPham sanPham, int canMua) {
+        return new ResponseStatusException(CONFLICT, "Không đủ hàng: " + sanPham.ten()
+                + " (cần " + canMua + ", còn " + sanPham.ton() + ")");
     }
 
     public DonHang xem(String ma) {
@@ -90,7 +107,7 @@ public class DichVuDonHang {
     public List<DonHang> lietKe(String trangThai, String tuKhoa, int trang, int kichThuoc) {
         if (trang < 0 || kichThuoc < 1 || kichThuoc > 100
                 || (trangThai != null && !TAT_CA_TRANG_THAI.contains(trangThai))) {
-            throw new ResponseStatusException(BAD_REQUEST, "Bo loc hoac phan trang khong hop le");
+            throw new ResponseStatusException(BAD_REQUEST, "Bộ lọc hoặc phân trang không hợp lệ");
         }
         String tim = tuKhoa == null ? null : tuKhoa.strip();
         if (tim != null && tim.isEmpty()) {
@@ -99,9 +116,17 @@ public class DichVuDonHang {
         return noiLuu.lietKe(trangThai, tim, trang, kichThuoc);
     }
 
+    public long dem(String trangThai, String tuKhoa) {
+        if (trangThai != null && !TAT_CA_TRANG_THAI.contains(trangThai)) {
+            throw new ResponseStatusException(BAD_REQUEST, "Bộ lọc không hợp lệ");
+        }
+        String tim = tuKhoa == null || tuKhoa.isBlank() ? null : tuKhoa.strip();
+        return noiLuu.dem(trangThai, tim);
+    }
+
     public DonHang sua(String ma, YeuCauSua yeuCau) {
         if (yeuCau == null) {
-            throw new ResponseStatusException(BAD_REQUEST, "Thieu noi dung cap nhat");
+            throw new ResponseStatusException(BAD_REQUEST, "Thiếu nội dung cập nhật");
         }
         DonHang don = noiLuu.doc(ma);
         boolean daDoi = false;
@@ -109,10 +134,10 @@ public class DichVuDonHang {
         if (yeuCau.tenKhach() != null) {
             String tenMoi = yeuCau.tenKhach().strip();
             if (tenMoi.isBlank()) {
-                throw new ResponseStatusException(BAD_REQUEST, "Ten khach khong hop le");
+                throw new ResponseStatusException(BAD_REQUEST, "Tên khách không hợp lệ");
             }
             if (!CO_THE_SUA_TEN.contains(don.trangThai())) {
-                throw new ResponseStatusException(CONFLICT, "Khong the sua ten khach o trang thai hien tai");
+                throw new ResponseStatusException(CONFLICT, "Không sửa được tên khách ở trạng thái hiện tại");
             }
             if (!tenMoi.equals(don.tenKhach())) {
                 noiLuu.capNhatTenKhach(ma, tenMoi);
@@ -126,17 +151,17 @@ public class DichVuDonHang {
                 Set<String> choPhep = CHUYEN_TRANG_THAI.getOrDefault(don.trangThai(), Set.of());
                 if (!choPhep.contains(trangThaiMoi)) {
                     throw new ResponseStatusException(CONFLICT,
-                            "Khong the chuyen tu " + don.trangThai() + " sang " + trangThaiMoi);
+                            "Không chuyển được từ " + don.trangThai() + " sang " + trangThaiMoi);
                 }
                 if (!noiLuu.doiTrangThai(ma, don.trangThai(), trangThaiMoi, null)) {
-                    throw new ResponseStatusException(CONFLICT, "Trang thai don da thay doi");
+                    throw new ResponseStatusException(CONFLICT, "Trạng thái đơn đã thay đổi");
                 }
                 daDoi = true;
             }
         }
 
         if (!daDoi) {
-            throw new ResponseStatusException(BAD_REQUEST, "Khong co thong tin nao de cap nhat");
+            throw new ResponseStatusException(BAD_REQUEST, "Không có thay đổi nào để cập nhật");
         }
         return noiLuu.doc(ma);
     }
@@ -145,7 +170,7 @@ public class DichVuDonHang {
         DonHang don = noiLuu.doc(ma);
         if (!CO_THE_XOA.contains(don.trangThai())) {
             throw new ResponseStatusException(CONFLICT,
-                    "Chi xoa duoc don da giao, da huy hoac bi tu choi");
+                    "Chỉ xóa được đơn đã giao hoặc đã hủy");
         }
         noiLuu.xoa(ma);
     }
@@ -159,10 +184,10 @@ public class DichVuDonHang {
             return noiLuu.doc(ma);
         }
         if (!CO_THE_HUY.contains(don.trangThai())) {
-            throw new ResponseStatusException(CONFLICT, "Chi huy duoc don da xac nhan hoac dang giao");
+            throw new ResponseStatusException(CONFLICT, "Chỉ hủy được đơn đã xác nhận hoặc đang giao");
         }
         if (!noiLuu.doiTrangThai(ma, don.trangThai(), CHO_HUY, null)) {
-            throw new ResponseStatusException(CONFLICT, "Trang thai don da thay doi");
+            throw new ResponseStatusException(CONFLICT, "Trạng thái đơn đã thay đổi");
         }
         xuLyDonCho(noiLuu.doc(ma));
         return noiLuu.doc(ma);
@@ -182,7 +207,10 @@ public class DichVuDonHang {
                         .map(dong -> new DongDat(dong.maSanPham(), dong.soLuong())).toList());
                 switch (ketQua.trangThai()) {
                     case "DA_GIU" -> noiLuu.doiTrangThai(don.ma(), CHO_GIU, DA_XAC_NHAN, null);
-                    case "TU_CHOI" -> noiLuu.doiTrangThai(don.ma(), CHO_GIU, BI_TU_CHOI, ketQua.lyDo());
+                    case "TU_CHOI" -> {
+                        noiLuu.xoa(don.ma());
+                        kho.xoaPhieuTuChoi(don.ma());
+                    }
                     default -> henThuLai(don, ketQua.trangThai());
                 }
             } else if (CHO_HUY.equals(don.trangThai())) {
@@ -209,7 +237,7 @@ public class DichVuDonHang {
                 || yeuCau.cacDong() == null || yeuCau.cacDong().isEmpty()
                 || yeuCau.cacDong().stream().anyMatch(dong ->
                         dong == null || dong.maSanPham() <= 0 || dong.soLuong() <= 0 || !cacMa.add(dong.maSanPham()))) {
-            throw new ResponseStatusException(BAD_REQUEST, "Khoa, ten khach hoac dong dat khong hop le");
+            throw new ResponseStatusException(BAD_REQUEST, "Khóa, tên khách hoặc dòng đặt không hợp lệ");
         }
     }
 

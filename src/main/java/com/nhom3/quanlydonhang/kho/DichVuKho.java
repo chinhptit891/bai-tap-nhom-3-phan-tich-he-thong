@@ -36,14 +36,14 @@ public class DichVuKho {
     public SanPham tao(TaoSanPham yeuCau) {
         if (yeuCau.sku() == null || yeuCau.sku().isBlank() || yeuCau.ten() == null || yeuCau.ten().isBlank()
                 || yeuCau.gia() == null || yeuCau.gia() < 0 || yeuCau.ton() == null || yeuCau.ton() < 0) {
-            throw new ResponseStatusException(BAD_REQUEST, "SKU, ten, gia hoac ton khong hop le");
+            throw new ResponseStatusException(BAD_REQUEST, "SKU, tên, giá hoặc tồn không hợp lệ");
         }
         String anh = chuanHoaAnh(yeuCau.anhUrl());
         int daTao = coSoDuLieu.update("""
                 INSERT INTO san_pham(sku, ten, gia, ton, anh_url) VALUES (?, ?, ?, ?, ?) ON CONFLICT(sku) DO NOTHING
                 """, yeuCau.sku().strip(), yeuCau.ten().strip(), yeuCau.gia(), yeuCau.ton(), anh);
         if (daTao == 0) {
-            throw new ResponseStatusException(CONFLICT, "SKU da ton tai");
+            throw new ResponseStatusException(CONFLICT, "SKU đã tồn tại");
         }
         long ma = coSoDuLieu.queryForObject("SELECT last_insert_rowid()", Long.class);
         return tim(ma);
@@ -55,19 +55,19 @@ public class DichVuKho {
 
     public SanPham tim(long ma) {
         return coSoDuLieu.query("SELECT * FROM san_pham WHERE ma = ?", this::mapSanPham, ma)
-                .stream().findFirst().orElseThrow(() -> new ResponseStatusException(NOT_FOUND, "Khong tim thay san pham"));
+                .stream().findFirst().orElseThrow(() -> new ResponseStatusException(NOT_FOUND, "Không tìm thấy sản phẩm"));
     }
 
     @Transactional("khoTx")
     public SanPham nhap(long ma, int soLuong) {
         if (soLuong <= 0) {
-            throw new ResponseStatusException(BAD_REQUEST, "So luong nhap phai lon hon 0");
+            throw new ResponseStatusException(BAD_REQUEST, "Số lượng nhập phải lớn hơn 0");
         }
         int daNhap = coSoDuLieu.update("UPDATE san_pham SET ton = ton + ? WHERE ma = ? AND ton + dang_giu <= ?",
                 soLuong, ma, Integer.MAX_VALUE - soLuong);
         SanPham sanPham = tim(ma);
         if (daNhap == 0) {
-            throw new ResponseStatusException(CONFLICT, "Vuot gioi han ton kho");
+            throw new ResponseStatusException(CONFLICT, "Vượt giới hạn tồn kho");
         }
         return sanPham;
     }
@@ -75,7 +75,7 @@ public class DichVuKho {
     @Transactional("khoTx")
     public SanPham doiGia(long ma, Long gia) {
         if (gia == null || gia < 0) {
-            throw new ResponseStatusException(BAD_REQUEST, "Gia khong hop le");
+            throw new ResponseStatusException(BAD_REQUEST, "Giá không hợp lệ");
         }
         tim(ma);
         coSoDuLieu.update("UPDATE san_pham SET gia = ? WHERE ma = ?", gia, ma);
@@ -85,14 +85,14 @@ public class DichVuKho {
     @Transactional("khoTx")
     public SanPham sua(long ma, SuaSanPham yeuCau) {
         if (yeuCau == null) {
-            throw new ResponseStatusException(BAD_REQUEST, "Thieu noi dung cap nhat");
+            throw new ResponseStatusException(BAD_REQUEST, "Thiếu nội dung cập nhật");
         }
         SanPham hienTai = tim(ma);
         boolean daDoi = false;
         if (yeuCau.ten() != null) {
             String ten = yeuCau.ten().strip();
             if (ten.isBlank()) {
-                throw new ResponseStatusException(BAD_REQUEST, "Ten san pham khong hop le");
+                throw new ResponseStatusException(BAD_REQUEST, "Tên sản phẩm không hợp lệ");
             }
             if (!ten.equals(hienTai.ten())) {
                 coSoDuLieu.update("UPDATE san_pham SET ten = ? WHERE ma = ?", ten, ma);
@@ -101,7 +101,7 @@ public class DichVuKho {
         }
         if (yeuCau.gia() != null) {
             if (yeuCau.gia() < 0) {
-                throw new ResponseStatusException(BAD_REQUEST, "Gia khong hop le");
+                throw new ResponseStatusException(BAD_REQUEST, "Giá không hợp lệ");
             }
             if (yeuCau.gia() != hienTai.gia()) {
                 coSoDuLieu.update("UPDATE san_pham SET gia = ? WHERE ma = ?", yeuCau.gia(), ma);
@@ -119,13 +119,13 @@ public class DichVuKho {
         }
         if (yeuCau.nhapThem() != null) {
             if (yeuCau.nhapThem() <= 0) {
-                throw new ResponseStatusException(BAD_REQUEST, "So luong nhap phai lon hon 0");
+                throw new ResponseStatusException(BAD_REQUEST, "Số lượng nhập phải lớn hơn 0");
             }
             nhap(ma, yeuCau.nhapThem());
             daDoi = true;
         }
         if (!daDoi) {
-            throw new ResponseStatusException(BAD_REQUEST, "Khong co thong tin nao de cap nhat");
+            throw new ResponseStatusException(BAD_REQUEST, "Không có thay đổi nào để cập nhật");
         }
         return tim(ma);
     }
@@ -135,16 +135,16 @@ public class DichVuKho {
         tim(ma);
         Integer dangGiu = coSoDuLieu.queryForObject("SELECT dang_giu FROM san_pham WHERE ma = ?", Integer.class, ma);
         if (dangGiu != null && dangGiu > 0) {
-            throw new ResponseStatusException(CONFLICT, "San pham dang duoc giu cho don hang");
+            throw new ResponseStatusException(CONFLICT, "Sản phẩm đang được giữ cho đơn hàng");
         }
         Integer daDung = coSoDuLieu.queryForObject(
                 "SELECT COUNT(*) FROM dong_giu WHERE ma_san_pham = ?", Integer.class, ma);
         if (daDung != null && daDung > 0) {
-            throw new ResponseStatusException(CONFLICT, "San pham da nam trong lich su don hang");
+            throw new ResponseStatusException(CONFLICT, "Sản phẩm đã có trong lịch sử đơn hàng");
         }
         int daXoa = coSoDuLieu.update("DELETE FROM san_pham WHERE ma = ?", ma);
         if (daXoa == 0) {
-            throw new ResponseStatusException(NOT_FOUND, "Khong tim thay san pham");
+            throw new ResponseStatusException(NOT_FOUND, "Không tìm thấy sản phẩm");
         }
     }
 
@@ -153,7 +153,7 @@ public class DichVuKho {
         var cacMa = new HashSet<Long>();
         if (cacDong.isEmpty() || cacDong.stream().anyMatch(dong ->
                 dong == null || dong.maSanPham() <= 0 || dong.soLuong() <= 0 || !cacMa.add(dong.maSanPham()))) {
-            throw new ResponseStatusException(BAD_REQUEST, "Dong giu hang khong hop le");
+            throw new ResponseStatusException(BAD_REQUEST, "Dòng giữ hàng không hợp lệ");
         }
 
         int daTao = coSoDuLieu.update("""
@@ -180,6 +180,10 @@ public class DichVuKho {
         return new KetQua("DA_GIU", null);
     }
 
+    public void xoaPhieuTuChoi(String maDon) {
+        coSoDuLieu.update("DELETE FROM phieu_giu WHERE ma_don = ? AND trang_thai = 'TU_CHOI'", maDon);
+    }
+
     @Transactional("khoTx")
     public KetQua hoan(String maDon) {
         int daDoi = coSoDuLieu.update("""
@@ -195,7 +199,7 @@ public class DichVuKho {
         }
         KetQua ketQua = docPhieu(maDon);
         if (!ketQua.trangThai().equals("DA_HOAN")) {
-            throw new ResponseStatusException(CONFLICT, "Phieu khong chua hang da giu");
+            throw new ResponseStatusException(CONFLICT, "Phiếu không chứa hàng đã giữ");
         }
         return ketQua;
     }
@@ -208,7 +212,7 @@ public class DichVuKho {
     private KetQua docPhieu(String maDon) {
         return coSoDuLieu.query("SELECT * FROM phieu_giu WHERE ma_don = ?", (dong, soThuTu) ->
                         new KetQua(dong.getString("trang_thai"), dong.getString("ly_do")), maDon)
-                .stream().findFirst().orElseThrow(() -> new ResponseStatusException(NOT_FOUND, "Khong tim thay phieu giu"));
+                .stream().findFirst().orElseThrow(() -> new ResponseStatusException(NOT_FOUND, "Không tìm thấy phiếu giữ hàng"));
     }
 
     private static String chuanHoaAnh(String anhUrl) {
@@ -217,7 +221,7 @@ public class DichVuKho {
         }
         String anh = anhUrl.strip();
         if (!anh.startsWith("/anh-san-pham/")) {
-            throw new ResponseStatusException(BAD_REQUEST, "Duong dan anh khong hop le");
+            throw new ResponseStatusException(BAD_REQUEST, "Đường dẫn ảnh không hợp lệ");
         }
         return anh;
     }

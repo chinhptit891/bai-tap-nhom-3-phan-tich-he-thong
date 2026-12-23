@@ -35,12 +35,15 @@ public class DichVuNguoiDung {
     public PhienDangNhap dangNhap(YeuCauDangNhap yeuCau, HttpSession phien) {
         if (yeuCau == null || yeuCau.tenDangNhap() == null || yeuCau.matKhau() == null
                 || yeuCau.tenDangNhap().isBlank() || yeuCau.matKhau().isBlank()) {
-            throw new ResponseStatusException(BAD_REQUEST, "Thieu ten dang nhap hoac mat khau");
+            throw new ResponseStatusException(BAD_REQUEST, "Thiếu tên đăng nhập hoặc mật khẩu");
         }
         var banGhi = noiLuu.timTheoTenDangNhap(yeuCau.tenDangNhap().strip())
-                .orElseThrow(() -> new ResponseStatusException(UNAUTHORIZED, "Sai ten dang nhap hoac mat khau"));
-        if (!banGhi.dangHoatDong() || !banGhi.matKhau().equals(bam(yeuCau.matKhau()))) {
-            throw new ResponseStatusException(UNAUTHORIZED, "Sai ten dang nhap hoac mat khau");
+                .orElseThrow(() -> new ResponseStatusException(UNAUTHORIZED, "Sai tên đăng nhập hoặc mật khẩu"));
+        if (!banGhi.matKhau().equals(bam(yeuCau.matKhau()))) {
+            throw new ResponseStatusException(UNAUTHORIZED, "Sai tên đăng nhập hoặc mật khẩu");
+        }
+        if (!banGhi.dangHoatDong()) {
+            throw new ResponseStatusException(FORBIDDEN, "Tài khoản đã bị khóa, liên hệ quản trị viên");
         }
         var phienDangNhap = new PhienDangNhap(banGhi.ma(), banGhi.tenDangNhap(), banGhi.hoTen(), banGhi.vaiTro());
         phien.setAttribute(KHOA_PHIEN, phienDangNhap);
@@ -54,7 +57,7 @@ public class DichVuNguoiDung {
     public PhienDangNhap toi(HttpSession phien) {
         Object giaTri = phien.getAttribute(KHOA_PHIEN);
         if (!(giaTri instanceof PhienDangNhap dangNhap)) {
-            throw new ResponseStatusException(UNAUTHORIZED, "Chua dang nhap");
+            throw new ResponseStatusException(UNAUTHORIZED, "Chưa đăng nhập");
         }
         return dangNhap;
     }
@@ -66,7 +69,7 @@ public class DichVuNguoiDung {
     public NguoiDung tao(YeuCauTao yeuCau) {
         kiemTraTao(yeuCau);
         if (noiLuu.timTheoTenDangNhap(yeuCau.tenDangNhap().strip()).isPresent()) {
-            throw new ResponseStatusException(CONFLICT, "Ten dang nhap da ton tai");
+            throw new ResponseStatusException(CONFLICT, "Tên đăng nhập đã tồn tại");
         }
         return noiLuu.tao(yeuCau.tenDangNhap().strip(), bam(yeuCau.matKhau()),
                 yeuCau.hoTen().strip(), yeuCau.vaiTro().strip());
@@ -76,7 +79,7 @@ public class DichVuNguoiDung {
         if (yeuCau == null || yeuCau.hoTen() == null || yeuCau.hoTen().isBlank()
                 || yeuCau.vaiTro() == null || !Set.of(ADMIN, NHAN_VIEN).contains(yeuCau.vaiTro())
                 || yeuCau.dangHoatDong() == null) {
-            throw new ResponseStatusException(BAD_REQUEST, "Thong tin cap nhat khong hop le");
+            throw new ResponseStatusException(BAD_REQUEST, "Thông tin cập nhật không hợp lệ");
         }
         String matKhauBam = null;
         if (yeuCau.matKhau() != null && !yeuCau.matKhau().isBlank()) {
@@ -88,7 +91,7 @@ public class DichVuNguoiDung {
 
     public void xoa(long ma, PhienDangNhap dangNhap) {
         if (dangNhap.ma() == ma) {
-            throw new ResponseStatusException(CONFLICT, "Khong the xoa tai khoan dang dang nhap");
+            throw new ResponseStatusException(CONFLICT, "Không xóa được tài khoản đang đăng nhập");
         }
         noiLuu.xoa(ma);
     }
@@ -98,7 +101,7 @@ public class DichVuNguoiDung {
                 || yeuCau.matKhau() == null || yeuCau.matKhau().isBlank()
                 || yeuCau.hoTen() == null || yeuCau.hoTen().isBlank()
                 || yeuCau.vaiTro() == null || !Set.of(ADMIN, NHAN_VIEN).contains(yeuCau.vaiTro())) {
-            throw new ResponseStatusException(BAD_REQUEST, "Thong tin nguoi dung khong hop le");
+            throw new ResponseStatusException(BAD_REQUEST, "Thông tin người dùng không hợp lệ");
         }
     }
 

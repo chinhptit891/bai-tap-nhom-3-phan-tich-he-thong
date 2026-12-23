@@ -294,9 +294,19 @@ button.nguy-hiem {
 
 .phan-trang {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 10px;
+  gap: 6px;
   margin-top: 12px;
+}
+
+.phan-trang button {
+  min-width: 34px;
+}
+
+.phan-trang button.trang-hien-tai:disabled {
+  opacity: 1;
+  cursor: default;
 }
 
 .trang-chu {
@@ -382,6 +392,9 @@ button.nguy-hiem {
 .hop-thoai h2 {
   margin-top: 0;
 }
+
+.hop-thoai h2.loi { color: var(--loi); }
+.hop-thoai h2.ok { color: var(--ok); }
 
 .hop-thoai input,
 .hop-thoai select {

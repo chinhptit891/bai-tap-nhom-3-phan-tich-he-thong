@@ -39,14 +39,14 @@ public class DichVuAnhSanPham {
 
     public String luu(MultipartFile tep) {
         if (tep == null || tep.isEmpty()) {
-            throw new ResponseStatusException(BAD_REQUEST, "Chua chon anh");
+            throw new ResponseStatusException(BAD_REQUEST, "Chưa chọn ảnh");
         }
         if (tep.getSize() > GIOI_HAN) {
-            throw new ResponseStatusException(BAD_REQUEST, "Anh vuot qua 2MB");
+            throw new ResponseStatusException(BAD_REQUEST, "Ảnh vượt quá 2MB");
         }
         String loai = tep.getContentType() == null ? "" : tep.getContentType().toLowerCase(Locale.ROOT);
         if (!DUOC_PHEP.contains(loai)) {
-            throw new ResponseStatusException(BAD_REQUEST, "Chi nhan anh JPG, PNG hoac WEBP");
+            throw new ResponseStatusException(BAD_REQUEST, "Chỉ nhận ảnh JPG, PNG hoặc WEBP");
         }
         String duoi = switch (loai) {
             case "image/png" -> ".png";
@@ -58,7 +58,7 @@ public class DichVuAnhSanPham {
         try {
             tep.transferTo(dich);
         } catch (IOException loi) {
-            throw new ResponseStatusException(BAD_REQUEST, "Khong luu duoc anh");
+            throw new ResponseStatusException(BAD_REQUEST, "Không lưu được ảnh");
         }
         return "/anh-san-pham/" + ten;
     }

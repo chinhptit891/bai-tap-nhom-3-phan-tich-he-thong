@@ -46,7 +46,7 @@ public class KhoLuuDonHang {
                         (dong, soThuTu) -> new KhoaDaLuu(dong.getString("ma"), dong.getString("dau_van_tay")), khoa)
                 .stream().findFirst().map(daLuu -> {
                     if (!daLuu.dauVanTay().equals(dauVanTay)) {
-                        throw new ResponseStatusException(CONFLICT, "Khoa da dung cho noi dung khac");
+                        throw new ResponseStatusException(CONFLICT, "Khóa đã dùng cho nội dung khác");
                     }
                     return doc(daLuu.ma());
                 });
@@ -55,7 +55,25 @@ public class KhoLuuDonHang {
     public DonHang doc(String ma) {
         return coSoDuLieu.query("SELECT * FROM don_hang WHERE ma = ?", this::docThongTin, ma)
                 .stream().findFirst().map(this::kemCacDong)
-                .orElseThrow(() -> new ResponseStatusException(NOT_FOUND, "Khong tim thay don hang"));
+                .orElseThrow(() -> new ResponseStatusException(NOT_FOUND, "Không tìm thấy đơn hàng"));
+    }
+
+    public long dem(String trangThai, String tuKhoa) {
+        String mau = tuKhoa == null ? null : "%" + tuKhoa + "%";
+        Long dem;
+        if (trangThai == null && mau == null) {
+            dem = coSoDuLieu.queryForObject("SELECT COUNT(*) FROM don_hang", Long.class);
+        } else if (mau == null) {
+            dem = coSoDuLieu.queryForObject("SELECT COUNT(*) FROM don_hang WHERE trang_thai = ?", Long.class, trangThai);
+        } else if (trangThai == null) {
+            dem = coSoDuLieu.queryForObject("SELECT COUNT(*) FROM don_hang WHERE ten_khach LIKE ? OR ma LIKE ?",
+                    Long.class, mau, mau);
+        } else {
+            dem = coSoDuLieu.queryForObject("""
+                    SELECT COUNT(*) FROM don_hang WHERE trang_thai = ? AND (ten_khach LIKE ? OR ma LIKE ?)
+                    """, Long.class, trangThai, mau, mau);
+        }
+        return dem == null ? 0 : dem;
     }
 
     public List<DonHang> lietKe(String trangThai, String tuKhoa, int trang, int kichThuoc) {
@@ -105,16 +123,21 @@ public class KhoLuuDonHang {
     public void capNhatTenKhach(String ma, String tenKhach) {
         int soDong = coSoDuLieu.update("UPDATE don_hang SET ten_khach = ? WHERE ma = ?", tenKhach, ma);
         if (soDong == 0) {
-            throw new ResponseStatusException(NOT_FOUND, "Khong tim thay don hang");
+            throw new ResponseStatusException(NOT_FOUND, "Không tìm thấy đơn hàng");
         }
     }
 
     @Transactional
+    public boolean tonTai(String ma) {
+        Integer dem = coSoDuLieu.queryForObject("SELECT COUNT(*) FROM don_hang WHERE ma = ?", Integer.class, ma);
+        return dem != null && dem > 0;
+    }
+
     public void xoa(String ma) {
         coSoDuLieu.update("DELETE FROM dong_don WHERE ma_don = ?", ma);
         int soDong = coSoDuLieu.update("DELETE FROM don_hang WHERE ma = ?", ma);
         if (soDong == 0) {
-            throw new ResponseStatusException(NOT_FOUND, "Khong tim thay don hang");
+            throw new ResponseStatusException(NOT_FOUND, "Không tìm thấy đơn hàng");
         }
     }
 

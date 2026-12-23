@@ -57,7 +57,7 @@ public class KhoLuuNguoiDung {
                 dong.getString("vai_tro"),
                 dong.getInt("dang_hoat_dong") == 1
         ), ma).stream().findFirst()
-                .orElseThrow(() -> new ResponseStatusException(NOT_FOUND, "Khong tim thay nguoi dung"));
+                .orElseThrow(() -> new ResponseStatusException(NOT_FOUND, "Không tìm thấy người dùng"));
     }
 
     public NguoiDung tao(String tenDangNhap, String matKhauBam, String hoTen, String vaiTro) {
@@ -87,7 +87,7 @@ public class KhoLuuNguoiDung {
     public void xoa(long ma) {
         int soDong = coSoDuLieu.update("DELETE FROM nguoi_dung WHERE ma = ?", ma);
         if (soDong == 0) {
-            throw new ResponseStatusException(NOT_FOUND, "Khong tim thay nguoi dung");
+            throw new ResponseStatusException(NOT_FOUND, "Không tìm thấy người dùng");
         }
     }
 

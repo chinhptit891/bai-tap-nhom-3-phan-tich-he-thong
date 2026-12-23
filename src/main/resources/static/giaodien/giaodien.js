@@ -6,7 +6,6 @@ const nhanTrangThai = {
   CONFIRMED: 'Đã xác nhận',
   SHIPPING: 'Đang giao hàng',
   DELIVERED: 'Đã giao hàng',
-  REJECTED: 'Từ chối',
   CANCEL_PENDING: 'Đang xử lý hủy',
   CANCELLED: 'Đã hủy'
 };
@@ -20,14 +19,107 @@ const laTrangKho = co('danh-sach-kho');
 const laTrangUser = co('danh-sach-user');
 const laTrangChu = co('bang-doanh-thu');
 let nguoiDungHienTai = null;
-let cacSanPham = [], cacDon = [], cacUser = [], trang = 0, dangTai = false, noiDungCu = '', khoa = '';
+let cacSanPham = [], cacDon = [], cacUser = [], trang = 0, tongDon = 0, dangTai = false, noiDungCu = '', khoa = '';
 let maDangSua = '', donDangSua = null, spDangSua = null, userDangSua = null;
 let anhThemUrl = '', anhSuaUrl = '';
+const SO_DONG_TRANG = 10;
+let trangSp = 0, trangTon = 0, dsTonThap = [];
 
 function thongBao(noiDung, loi = false) {
   if (!co('thongbao')) return;
   lay('thongbao').textContent = noiDung || '';
   lay('thongbao').className = loi ? 'loi' : '';
+}
+
+function hienThongBaoDlg(tieuDe, noiDung, loi = false) {
+  let dlg = lay('dlg-thong-bao');
+  if (!dlg) {
+    dlg = document.createElement('dialog');
+    dlg.id = 'dlg-thong-bao';
+    dlg.className = 'hop-thoai';
+    const h2 = document.createElement('h2');
+    const p = document.createElement('p');
+    const hang = document.createElement('p');
+    hang.className = 'hang-nut-dlg';
+    const nut = document.createElement('button');
+    nut.type = 'button';
+    nut.textContent = 'Đóng';
+    nut.onclick = () => dlg.close();
+    hang.append(nut);
+    dlg.append(h2, p, hang);
+    document.body.append(dlg);
+  }
+  const [h2, p] = dlg.children;
+  h2.textContent = tieuDe;
+  h2.className = loi ? 'loi' : 'ok';
+  p.textContent = noiDung || '';
+  if (dlg.open) dlg.close();
+  dlg.showModal();
+}
+
+function hoiXacNhan(tieuDe, noiDung, nhanNut = 'Xóa') {
+  let dlg = lay('dlg-xac-nhan');
+  if (!dlg) {
+    dlg = document.createElement('dialog');
+    dlg.id = 'dlg-xac-nhan';
+    dlg.className = 'hop-thoai';
+    const h2 = document.createElement('h2');
+    const p = document.createElement('p');
+    const hang = document.createElement('p');
+    hang.className = 'hang-nut-dlg';
+    const dongY = document.createElement('button');
+    dongY.type = 'button';
+    dongY.className = 'nguy-hiem';
+    dongY.onclick = () => dlg.close('dong-y');
+    const huy = document.createElement('button');
+    huy.type = 'button';
+    huy.className = 'phu';
+    huy.textContent = 'Hủy';
+    huy.onclick = () => dlg.close('huy');
+    hang.append(dongY, huy);
+    dlg.append(h2, p, hang);
+    document.body.append(dlg);
+  }
+  const [h2, p, hang] = dlg.children;
+  h2.textContent = tieuDe;
+  p.textContent = noiDung;
+  hang.firstChild.textContent = nhanNut;
+  dlg.returnValue = '';
+  dlg.showModal();
+  return new Promise(xong => dlg.addEventListener('close', () => xong(dlg.returnValue === 'dong-y'), { once: true }));
+}
+
+function veNutTrang(khung, t, tongTrang, onDoi) {
+  if (!khung) return;
+  khung.replaceChildren();
+  if (tongTrang <= 1) return;
+  const truoc = taoNut('<< Trước', 'phu', () => onDoi(t - 1));
+  truoc.disabled = t === 0;
+  khung.append(truoc);
+  const cacSo = new Set([0, tongTrang - 1]);
+  for (let i = t - 2; i <= t + 2; i++) if (i >= 0 && i < tongTrang) cacSo.add(i);
+  let truocDo = -1;
+  for (const i of [...cacSo].sort((a, b) => a - b)) {
+    if (i - truocDo > 1) {
+      const cham = document.createElement('span');
+      cham.textContent = '…';
+      khung.append(cham);
+    }
+    const nut = taoNut(String(i + 1), i === t ? 'trang-hien-tai' : 'phu', () => onDoi(i));
+    nut.disabled = i === t;
+    khung.append(nut);
+    truocDo = i;
+  }
+  const sau = taoNut('Sau >>', 'phu', () => onDoi(t + 1));
+  sau.disabled = t >= tongTrang - 1;
+  khung.append(sau);
+}
+
+function veTrang(ds, trangHienTai, kichThuoc, idPhanTrang, onDoi) {
+  const tongTrang = Math.max(1, Math.ceil(ds.length / kichThuoc));
+  const t = Math.min(Math.max(0, trangHienTai), tongTrang - 1);
+  veNutTrang(lay(idPhanTrang), t, tongTrang, onDoi);
+  return { trang: t, ds: ds.slice(t * kichThuoc, (t + 1) * kichThuoc) };
 }
 
 function moDlg(id) {
@@ -198,15 +290,17 @@ function locSanPhamTheoTim(danhSach) {
 function veBangKho() {
   const bang = lay('danh-sach-kho');
   bang.replaceChildren();
-  const ds = locSanPhamTheoTim(cacSanPham);
-  if (!ds.length) {
+  const loc = locSanPhamTheoTim(cacSanPham);
+  const ketQua = veTrang(loc, trangSp, SO_DONG_TRANG, 'phan-trang-sp', (t) => { trangSp = t; veBangKho(); });
+  trangSp = ketQua.trang;
+  if (!loc.length) {
     const dong = bang.insertRow();
     const o = dong.insertCell();
     o.colSpan = 7;
     o.textContent = 'Chưa có dữ liệu';
     return;
   }
-  for (const sp of ds) {
+  for (const sp of ketQua.ds) {
     const dong = bang.insertRow();
     dong.insertCell().append(oAnh(sp.imageUrl));
     dong.insertCell().textContent = sp.id;
@@ -235,17 +329,18 @@ function moSuaSanPham(sp) {
 }
 
 async function xoaSanPham(sp) {
-  if (!confirm('Xóa sản phẩm ' + sp.name + '?')) return;
+  if (!await hoiXacNhan('Xóa sản phẩm', 'Bạn có muốn xóa sản phẩm ' + sp.name + '?')) return;
   try {
     await goi('/products/' + sp.id, { method: 'DELETE' });
-    thongBao('Đã xóa sản phẩm');
+    thongBao('');
     if (spDangSua && spDangSua.id === sp.id) {
       spDangSua = null;
       dongDlg('dlg-sua-sp');
     }
     await taiDuLieu();
+    hienThongBaoDlg('Xóa thành công', 'Đã xóa sản phẩm ' + sp.name);
   } catch (loi) {
-    thongBao(loi.message, true);
+    hienThongBaoDlg('Lỗi', loi.message, true);
   }
 }
 
@@ -282,7 +377,7 @@ function veBangDon() {
     }
     if (don.status === 'CONFIRMED' || don.status === 'SHIPPING') {
       thaoTac.append(taoNut('Hủy', 'phu', async () => {
-        if (!confirm('Hủy đơn này?')) return;
+        if (!await hoiXacNhan('Hủy đơn', 'Bạn có muốn hủy đơn ' + don.id.slice(0, 8) + '?', 'Hủy đơn')) return;
         try {
           await goi('/orders/' + don.id + '/cancel', { method: 'POST' });
           thongBao('Đã hủy đơn');
@@ -292,24 +387,26 @@ function veBangDon() {
         } catch (loi) { thongBao(loi.message, true); }
       }));
     }
-    if (don.status === 'DELIVERED' || don.status === 'CANCELLED' || don.status === 'REJECTED') {
+    if (don.status === 'DELIVERED' || don.status === 'CANCELLED') {
       thaoTac.append(taoNut('Xóa', 'nguy-hiem', async () => {
-        if (!confirm('Xóa đơn này?')) return;
+        if (!await hoiXacNhan('Xóa đơn', 'Bạn có muốn xóa đơn ' + don.id.slice(0, 8) + '?')) return;
         try {
           await goi('/orders/' + don.id, { method: 'DELETE' });
-          thongBao('Đã xóa đơn');
+          thongBao('');
           if (maDangSua === don.id) {
             maDangSua = '';
             dongDlg('dlg-sua-don');
           }
           await taiDuLieu();
-        } catch (loi) { thongBao(loi.message, true); }
+          hienThongBaoDlg('Xóa thành công', 'Đã xóa đơn ' + don.id.slice(0, 8));
+        } catch (loi) { hienThongBaoDlg('Lỗi', loi.message, true); }
       }));
     }
   }
-  if (co('so-trang')) lay('so-trang').textContent = 'Trang ' + (trang + 1);
-  if (co('trang-truoc')) lay('trang-truoc').disabled = trang === 0;
-  if (co('trang-sau')) lay('trang-sau').disabled = cacDon.length < 20;
+  veNutTrang(lay('phan-trang-don'), trang, Math.max(1, Math.ceil(tongDon / SO_DONG_TRANG)), (t) => {
+    trang = t;
+    taiDuLieu();
+  });
 }
 
 async function doiTrangThaiNhanh(ma, trangThai) {
@@ -353,7 +450,7 @@ function moSuaDon(don) {
   lay('sua-trang-thai').disabled = !coBuocTiep;
   lay('luu-sua').disabled = !coTheSuaTen && !coBuocTiep;
   lay('huy-don').disabled = !coTheHuy;
-  lay('xoa-don').disabled = !['DELIVERED', 'CANCELLED', 'REJECTED'].includes(don.status);
+  lay('xoa-don').disabled = !['DELIVERED', 'CANCELLED'].includes(don.status);
 
   moDlg('dlg-sua-don');
   veBangDon();
@@ -370,12 +467,15 @@ async function taiDuLieu() {
     if (laTrangDon) {
       const loc = lay('bo-loc').value;
       const tuKhoa = (lay('o-tim').value || '').trim();
-      let url = '/orders?size=20&page=' + trang;
-      if (loc) url += '&status=' + encodeURIComponent(loc);
-      if (tuKhoa) url += '&q=' + encodeURIComponent(tuKhoa);
-      const [sanPham, donHang] = await Promise.all([goi('/products'), goi(url)]);
+      let boLoc = '';
+      if (loc) boLoc += '&status=' + encodeURIComponent(loc);
+      if (tuKhoa) boLoc += '&q=' + encodeURIComponent(tuKhoa);
+      const [sanPham, tong] = await Promise.all([goi('/products'), goi('/orders/count?' + boLoc.slice(1))]);
+      tongDon = tong;
+      const tongTrang = Math.max(1, Math.ceil(tongDon / SO_DONG_TRANG));
+      if (trang > tongTrang - 1) trang = tongTrang - 1;
       cacSanPham = sanPham;
-      cacDon = donHang;
+      cacDon = await goi('/orders?size=' + SO_DONG_TRANG + '&page=' + trang + boLoc);
       document.querySelectorAll('#cac-dong select').forEach(capNhatLuaChon);
       veBangDon();
     }
@@ -478,13 +578,13 @@ if (co('form-sua-sp')) {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(body)
       });
-      thongBao('Đã cập nhật sản phẩm');
       dongDlg('dlg-sua-sp');
       spDangSua = null;
       anhSuaUrl = '';
       await taiDuLieu();
+      hienThongBaoDlg('Cập nhật thành công', 'Đã cập nhật sản phẩm ' + body.name);
     } catch (loi) {
-      thongBao(loi.message, true);
+      hienThongBaoDlg('Lỗi', loi.message, true);
     }
   };
 }
@@ -511,7 +611,7 @@ if (co('tao-don')) {
   lay('tao-don').onsubmit = async (e) => {
     e.preventDefault();
     if (!cacSanPham.length) {
-      thongBao('Chưa có sản phẩm', true);
+      hienThongBaoDlg('Lỗi', 'Chưa có sản phẩm', true);
       return;
     }
     const cacDong = [...document.querySelectorAll('#cac-dong .dong')].map(dong => ({
@@ -519,11 +619,11 @@ if (co('tao-don')) {
       quantity: Number(dong.querySelector('input').value)
     }));
     if (cacDong.some(d => !d.productId)) {
-      thongBao('Chưa chọn sản phẩm', true);
+      hienThongBaoDlg('Lỗi', 'Chưa chọn sản phẩm', true);
       return;
     }
     if (new Set(cacDong.map(d => d.productId)).size !== cacDong.length) {
-      thongBao('Không được chọn trùng sản phẩm', true);
+      hienThongBaoDlg('Lỗi', 'Không được chọn trùng sản phẩm', true);
       return;
     }
     const noiDung = JSON.stringify({ customerName: e.target.elements.tenKhach.value, items: cacDong });
@@ -537,9 +637,9 @@ if (co('tao-don')) {
         headers: { 'Content-Type': 'application/json', 'Idempotency-Key': khoa },
         body: noiDung
       });
-      thongBao(don.status === 'REJECTED' ? 'Đơn bị từ chối do thiếu hàng' : 'Đã thêm đơn', don.status === 'REJECTED');
       noiDungCu = '';
       khoa = '';
+      thongBao('Đã thêm đơn');
       e.target.reset();
       lay('cac-dong').replaceChildren();
       dongDlg('dlg-them-don');
@@ -547,7 +647,8 @@ if (co('tao-don')) {
       await taiDuLieu();
       moSuaDon(don);
     } catch (loi) {
-      thongBao(loi.message, true);
+      const thieuHang = loi.message.startsWith('Không đủ hàng');
+      hienThongBaoDlg(thieuHang ? 'Không thêm được đơn' : 'Lỗi', loi.message, true);
     }
   };
 }
@@ -560,7 +661,7 @@ if (co('luu-sua')) {
     const doiTen = !lay('sua-ten').disabled && ten !== donDangSua.customerName;
     const doiTrangThai = !lay('sua-trang-thai').disabled && trangThai !== donDangSua.status;
     if (!doiTen && !doiTrangThai) {
-      thongBao('Không có thay đổi', true);
+      hienThongBaoDlg('Lỗi', 'Không có thay đổi', true);
       return;
     }
     try {
@@ -574,7 +675,6 @@ if (co('luu-sua')) {
           });
         }
         don = await goi('/orders/' + maDangSua + '/cancel', { method: 'POST' });
-        thongBao('Đã hủy đơn');
       } else {
         const body = {};
         if (doiTen) body.customerName = ten;
@@ -584,19 +684,24 @@ if (co('luu-sua')) {
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify(body)
         });
-        thongBao('Đã cập nhật đơn hàng');
       }
       await taiDuLieu();
       moSuaDon(don);
+      if (don.status === 'CANCELLED' || don.status === 'CANCEL_PENDING') {
+        hienThongBaoDlg('Cập nhật thành công', 'Đã hủy đơn');
+      } else {
+        hienThongBaoDlg('Cập nhật thành công', 'Đơn ' + don.id.slice(0, 8) + ': '
+          + (nhanTrangThai[don.status] || don.status));
+      }
     } catch (loi) {
-      thongBao(loi.message, true);
+      hienThongBaoDlg('Lỗi', loi.message, true);
     }
   };
 }
 
 if (co('huy-don')) {
   lay('huy-don').onclick = async () => {
-    if (!maDangSua || !confirm('Hủy đơn này?')) return;
+    if (!maDangSua || !await hoiXacNhan('Hủy đơn', 'Bạn có muốn hủy đơn ' + maDangSua.slice(0, 8) + '?', 'Hủy đơn')) return;
     try {
       const don = await goi('/orders/' + maDangSua + '/cancel', { method: 'POST' });
       thongBao('Đã hủy đơn');
@@ -610,16 +715,18 @@ if (co('huy-don')) {
 
 if (co('xoa-don')) {
   lay('xoa-don').onclick = async () => {
-    if (!maDangSua || !confirm('Xóa đơn này?')) return;
+    if (!maDangSua || !await hoiXacNhan('Xóa đơn', 'Bạn có muốn xóa đơn ' + maDangSua.slice(0, 8) + '?')) return;
     try {
-      await goi('/orders/' + maDangSua, { method: 'DELETE' });
-      thongBao('Đã xóa đơn');
+      const maXoa = maDangSua;
+      await goi('/orders/' + maXoa, { method: 'DELETE' });
+      thongBao('');
       maDangSua = '';
       donDangSua = null;
       dongDlg('dlg-sua-don');
       await taiDuLieu();
+      hienThongBaoDlg('Xóa thành công', 'Đã xóa đơn ' + maXoa.slice(0, 8));
     } catch (loi) {
-      thongBao(loi.message, true);
+      hienThongBaoDlg('Lỗi', loi.message, true);
     }
   };
 }
@@ -657,14 +764,15 @@ function veBangUser() {
     thaoTac.append(taoNut('Cập nhật', '', () => moSuaUser(u)));
     if (nguoiDungHienTai.id !== u.id) {
       thaoTac.append(taoNut('Xóa', 'nguy-hiem', async () => {
-        if (!confirm('Xóa tài khoản này?')) return;
+        if (!await hoiXacNhan('Xóa tài khoản', 'Bạn có muốn xóa tài khoản ' + u.username + '?')) return;
         try {
           await goi('/api/nguoi-dung/' + u.id, { method: 'DELETE' });
-          thongBao('Đã xóa tài khoản');
+          thongBao('');
           userDangSua = null;
           if (co('hop-sua-user')) lay('hop-sua-user').style.display = 'none';
           await taiUser();
-        } catch (loi) { thongBao(loi.message, true); }
+          hienThongBaoDlg('Xóa thành công', 'Đã xóa tài khoản ' + u.username);
+        } catch (loi) { hienThongBaoDlg('Lỗi', loi.message, true); }
       }));
     }
   }
@@ -727,11 +835,11 @@ if (co('luu-sua-user')) {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(body)
       });
-      thongBao('Đã cập nhật tài khoản');
       await taiUser();
       moSuaUser(u);
+      hienThongBaoDlg('Cập nhật thành công', 'Đã cập nhật tài khoản ' + u.username);
     } catch (loi) {
-      thongBao(loi.message, true);
+      hienThongBaoDlg('Lỗi', loi.message, true);
     }
   };
   lay('huy-sua-user').onclick = () => {
@@ -751,12 +859,10 @@ if (co('o-tim')) {
 }
 if (co('o-tim-sp')) {
   lay('o-tim-sp').onkeydown = (e) => {
-    if (e.key === 'Enter') veBangKho();
+    if (e.key === 'Enter') { trangSp = 0; veBangKho(); }
   };
-  lay('o-tim-sp').oninput = () => veBangKho();
+  lay('o-tim-sp').oninput = () => { trangSp = 0; veBangKho(); };
 }
-if (co('trang-truoc')) lay('trang-truoc').onclick = () => { if (trang > 0) { trang--; taiDuLieu(); } };
-if (co('trang-sau')) lay('trang-sau').onclick = () => { trang++; taiDuLieu(); };
 
 function ngayVn(giaTri) {
   if (!giaTri) return '';
@@ -863,9 +969,16 @@ async function taiBaoCao() {
     bangTt.append(tr);
   }
 
+  dsTonThap = baoCao.lowStock;
+  veBangTonThap();
+}
+
+function veBangTonThap() {
   const bangTon = lay('bang-ton-thap');
   bangTon.replaceChildren();
-  if (!baoCao.lowStock.length) {
+  const ketQua = veTrang(dsTonThap, trangTon, SO_DONG_TRANG, 'phan-trang-ton', (t) => { trangTon = t; veBangTonThap(); });
+  trangTon = ketQua.trang;
+  if (!dsTonThap.length) {
     const tr = document.createElement('tr');
     const td = document.createElement('td');
     td.colSpan = 5;
@@ -873,7 +986,7 @@ async function taiBaoCao() {
     tr.append(td);
     bangTon.append(tr);
   } else {
-    for (const sp of baoCao.lowStock) {
+    for (const sp of ketQua.ds) {
       const tr = document.createElement('tr');
       const oAnhTd = document.createElement('td');
       oAnhTd.append(oAnh(sp.imageUrl));
@@ -906,9 +1019,13 @@ if (laTrangChu) {
   lay('lam-moi-bao-cao').onclick = () => taiBaoCao().catch(loi => thongBao(loi.message, true));
   lay('ky-bao-cao').onchange = () => {
     capNhatKhoangCustom();
+    trangTon = 0;
     taiBaoCao().catch(loi => thongBao(loi.message, true));
   };
-  lay('nguong-ton').onchange = () => taiBaoCao().catch(loi => thongBao(loi.message, true));
+  lay('nguong-ton').onchange = () => {
+    trangTon = 0;
+    taiBaoCao().catch(loi => thongBao(loi.message, true));
+  };
   if (co('tu-ngay')) lay('tu-ngay').onchange = () => taiBaoCao().catch(loi => thongBao(loi.message, true));
   if (co('den-ngay')) lay('den-ngay').onchange = () => taiBaoCao().catch(loi => thongBao(loi.message, true));
 }

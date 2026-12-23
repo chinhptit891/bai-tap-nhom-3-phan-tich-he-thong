@@ -12,12 +12,11 @@ public final class MoHinhDonHang {
     public static final String DA_XAC_NHAN = "CONFIRMED";
     public static final String DANG_GIAO = "SHIPPING";
     public static final String DA_GIAO = "DELIVERED";
-    public static final String BI_TU_CHOI = "REJECTED";
     public static final String CHO_HUY = "CANCEL_PENDING";
     public static final String DA_HUY = "CANCELLED";
 
     public static final Set<String> TAT_CA_TRANG_THAI = Set.of(
-            CHO_GIU, DA_XAC_NHAN, DANG_GIAO, DA_GIAO, BI_TU_CHOI, CHO_HUY, DA_HUY);
+            CHO_GIU, DA_XAC_NHAN, DANG_GIAO, DA_GIAO, CHO_HUY, DA_HUY);
 
     public record DongDat(@JsonProperty("productId") long maSanPham, @JsonProperty("quantity") int soLuong) {}
     public record YeuCauDat(@JsonProperty("customerName") String tenKhach, @JsonProperty("items") List<DongDat> cacDong) {}

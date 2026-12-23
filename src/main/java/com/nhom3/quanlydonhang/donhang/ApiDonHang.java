@@ -36,6 +36,12 @@ public class ApiDonHang {
         return ResponseEntity.ok(ketQua.don());
     }
 
+    @GetMapping("/count")
+    public long dem(@RequestParam(name = "status", required = false) String trangThai,
+                    @RequestParam(name = "q", required = false) String tuKhoa) {
+        return dichVu.dem(trangThai, tuKhoa);
+    }
+
     @GetMapping("/{ma}")
     public DonHang xem(@PathVariable String ma) {
         return dichVu.xem(ma);
@@ -68,7 +74,7 @@ public class ApiDonHang {
     private static PhienDangNhap layPhien(HttpSession phien) {
         Object giaTri = phien.getAttribute(KHOA_PHIEN);
         if (!(giaTri instanceof PhienDangNhap dangNhap)) {
-            throw new ResponseStatusException(UNAUTHORIZED, "Chua dang nhap");
+            throw new ResponseStatusException(UNAUTHORIZED, "Chưa đăng nhập");
         }
         return dangNhap;
     }
